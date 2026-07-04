@@ -1,24 +1,34 @@
 {
   "expo": {
-    "name": "frontend",
+    "name": "Tracklist",
     "slug": "frontend",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "frontend",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.trackquest.flb25o"
+      "bundleIdentifier": "com.emergent.trackquest.flb25o",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Prendre des photos pour tirer sur ton adversaire",
+        "NSMicrophoneUsageDescription": "Enregistrer des vidéos de grenades",
+        "NSPhotoLibraryUsageDescription": "Enregistrer les photos de la partie"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.trackquest.flb25o"
+      "package": "com.emergent.trackquest.flb25o",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.VIBRATE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -28,12 +38,25 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Tracklist a besoin de la caméra pour tirer sur ton adversaire",
+          "microphonePermission": "Tracklist a besoin du micro pour les grenades vidéo"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Accéder à tes photos pour choisir un avatar"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-image.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#FFFFFF"
         }
       ]
     ],
