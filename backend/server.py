@@ -801,6 +801,29 @@ async def reset_stats(code: str, req: ReloadReq):
     return {"ok": True}
 
 
+@api_router.post("/rooms/{code}/reset-inventory")
+async def reset_inventory(code: str, req: ReloadReq):
+    """Reset inventory: no weapon, empty item slots, all ammo counters to 0."""
+    room = await db.rooms.find_one({"code": code}, {"_id": 0})
+    if not room: raise HTTPException(404, "Partie introuvable")
+    me = find_player(room, req.player_id)
+    if not me: raise HTTPException(404, "Joueur non trouvé")
+    fresh_inv = {
+        "weapon": None,
+        "weapon_mag": 0,
+        "items": [None, None],
+        "ammo": {k: 0 for k in AMMO_TYPES.keys()},
+        "owned_weapons": [],
+    }
+    await update_player(code, req.player_id, {
+        "inventory": fresh_inv,
+        "reload_until": None,
+        "vest_active": False,
+        "viper_streak": 0,
+    })
+    return {"ok": True}
+
+
 app.include_router(api_router)
 
 app.add_middleware(

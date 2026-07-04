@@ -156,6 +156,37 @@ export default function InventoryScreen() {
           </View>
         ))}
         <Text style={s.hint}>Tape sur + pour ajouter une boîte de munitions (loot IRL).</Text>
+
+        <Pressable
+          testID="reset-inventory-btn"
+          style={s.resetInvBtn}
+          onPress={() => {
+            Alert.alert(
+              "Réinitialiser l'inventaire ?",
+              "Ton arme, tes objets et toutes tes munitions seront supprimés.",
+              [
+                { text: "Annuler", style: "cancel" },
+                {
+                  text: "Réinitialiser",
+                  style: "destructive",
+                  onPress: async () => {
+                    if (!code || !playerId) return;
+                    setBusy(true);
+                    try {
+                      await api.resetInventory(code, { player_id: playerId });
+                      await refresh();
+                    } catch (e: any) { Alert.alert("Erreur", e.message); }
+                    finally { setBusy(false); }
+                  },
+                },
+              ]
+            );
+          }}
+          disabled={busy}
+        >
+          <MaterialCommunityIcons name="trash-can-outline" size={20} color="#FFF" />
+          <Text style={s.resetInvTxt}>RÉINITIALISER L&apos;INVENTAIRE</Text>
+        </Pressable>
       </ScrollView>
 
       {/* Picker modal */}
@@ -217,6 +248,8 @@ const s = StyleSheet.create({
   addBtn: { backgroundColor: TRACKLIST_RED, paddingHorizontal: 12, paddingVertical: 6 },
   addBtnTxt: { color: "#FFF", fontWeight: "900" },
   hint: { fontSize: 11, color: "#666", marginTop: 12, textAlign: "center" },
+  resetInvBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#111", padding: 16, marginTop: 24 },
+  resetInvTxt: { color: "#FFF", fontWeight: "900", letterSpacing: 1 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modal: { backgroundColor: "#FFF", padding: 16, maxHeight: "80%" },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },

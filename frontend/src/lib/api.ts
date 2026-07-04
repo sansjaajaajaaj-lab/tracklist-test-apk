@@ -44,6 +44,8 @@ export const api = {
     req(`/rooms/${code}/use-item`, { method: "POST", body: JSON.stringify(body) }),
   reset: (code: string, body: any) =>
     req(`/rooms/${code}/reset`, { method: "POST", body: JSON.stringify(body) }),
+  resetInventory: (code: string, body: any) =>
+    req(`/rooms/${code}/reset-inventory`, { method: "POST", body: JSON.stringify(body) }),
   locatorRespond: (code: string, body: any) =>
     req(`/rooms/${code}/locator-respond`, { method: "POST", body: JSON.stringify(body) }),
 };
