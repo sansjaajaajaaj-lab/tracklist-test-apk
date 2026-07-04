@@ -4,6 +4,7 @@ import { Alert, Dimensions, Image as RNImage, Pressable, StyleSheet, Text, View 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api, TRACKLIST_RED, TRACKLIST_GREEN } from "@/src/lib/api";
+import { Crosshair, CROSSHAIR_SIZE } from "@/src/components/crosshair";
 import { useGame } from "@/src/lib/game-context";
 
 const { width: SCREEN_W } = Dimensions.get("window");
@@ -84,11 +85,7 @@ export default function AttacksScreen() {
       <View style={s.photoBox}>
         <RNImage source={{ uri: photo }} style={s.photo} resizeMode="cover" />
         <View style={s.crosshair} pointerEvents="none">
-          <View style={s.crosshairCircle} />
-          <View style={[s.crosshairTick, { top: -20, left: 0, width: 2, height: 12 }]} />
-          <View style={[s.crosshairTick, { bottom: -20, left: 0, width: 2, height: 12 }]} />
-          <View style={[s.crosshairTick, { left: -20, top: 0, width: 12, height: 2 }]} />
-          <View style={[s.crosshairTick, { right: -20, top: 0, width: 12, height: 2 }]} />
+          <Crosshair />
         </View>
       </View>
 
@@ -127,9 +124,7 @@ const s = StyleSheet.create({
   distanceLabel: { marginTop: 4, fontSize: 11, fontWeight: "900", color: "#666", letterSpacing: 1 },
   photoBox: { flex: 1, backgroundColor: "#000", justifyContent: "center", alignItems: "center" },
   photo: { width: "100%", height: "100%" },
-  crosshair: { position: "absolute", width: 20, height: 20, left: SCREEN_W / 2 - 10, top: "50%", marginTop: -10 },
-  crosshairCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: TRACKLIST_RED },
-  crosshairTick: { position: "absolute", backgroundColor: TRACKLIST_RED },
+  crosshair: { position: "absolute", width: CROSSHAIR_SIZE, height: CROSSHAIR_SIZE, left: SCREEN_W / 2 - CROSSHAIR_SIZE / 2, top: "50%", marginTop: -CROSSHAIR_SIZE / 2 },
   actions: { flexDirection: "row", gap: 4 },
   actionBtn: { flex: 1, paddingVertical: 20, alignItems: "center", justifyContent: "center", gap: 4 },
   actionTxt: { color: "#FFF", fontWeight: "900", letterSpacing: 1, fontSize: 13 },

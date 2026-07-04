@@ -1,0 +1,30 @@
+{
+  "summary": "Both reported bugs are fixed and verified. (1) Inventory '+' ammo buttons now correctly call add-inventory with kind='ammo' override — clicking + on Cartouches gives +3 (0->3->6), +Balles normales gives +5. (2) Crosshair renders correctly on Attacks tab (verified visually via screenshot + DOM inspection: 1 red hollow ring + 2 vertical ticks + 2 horizontal ticks, properly centered around ring with gaps). Full happy-path regression passes: 2 players join, weapon add, ammo add, attack 3 photos, validate head/body/miss -> 80 damage, mag decremented by 3. All 27 previous backend tests still pass + 3 new regression tests = 30/30 backend tests pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "pointerEvents (multiple)", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Non-blocking but should migrate. Reference: /app/frontend/src/components/crosshair.tsx:13, /app/frontend/app/(tabs)/camera.tsx:137, /app/frontend/app/(tabs)/attacks.tsx:87"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tracklist_backend.py",
+    "/app/backend/tests/test_bug_fix_regression.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/05_inventory_after.png",
+    "/app/test_reports/06_attacks_crosshair.png"
+  ],
+  "action_items": [
+    "Optional: Migrate `pointerEvents` prop to `style.pointerEvents` on the crosshair container Views (crosshair.tsx, camera.tsx, attacks.tsx) to remove the RN Web deprecation warning."
+  ],
+  "critical_code_review_comments": [],
+  "updated_files": ["/app/backend/tests/test_bug_fix_regression.py (new regression tests)"],
+  "success_rate": {"backend": "100% (30/30)", "frontend": "100% for the two bug fixes"},
+  "seed_data_creation": "Ephemeral rooms REG*, HAP*, UITEST9, UICROSS, X* created via API for isolated tests (no cleanup needed; codes are unique per run).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Both fixes verified in Iteration 2. The Crosshair component is visually verified via the Attacks tab (bypasses camera permission issue). Camera tab shows 'Autorisation caméra nécessaire' in web because browser doesn't grant camera permission — this is expected and NOT a bug (crosshair overlay on Camera tab will render fine on real Android device once permission is granted).",
+  "rca_of_issue": "BUG1 RCA: The Inventory '+' button previously invoked addToInv without a kind override, but the picker state 'pickerKind' was null (no modal opened for ammo), so the request was silently dropped. Fix (already applied by main agent): addToInv now accepts a kindOverride='ammo' when called from the ammo row's + button, so the API call goes through correctly. Verified: +3 cartridges & +5 normal ammo increment properly. BUG2 RCA: Crosshair component was previously a single element or malformed shape. Fix: refactored into 5 Views (1 hollow ring + 4 ticks) with computed absolute positioning centered around a TOTAL box. DOM inspection confirms exactly 1 ring + 2 vertical + 2 horizontal ticks are rendered."
+}

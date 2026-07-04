@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, Dimensions, Image as RNImage, Modal, Pressabl
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api, TRACKLIST_RED } from "@/src/lib/api";
+import { Crosshair, CROSSHAIR_SIZE } from "@/src/components/crosshair";
 import { useGame } from "@/src/lib/game-context";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
@@ -134,11 +135,7 @@ export default function CameraScreen() {
 
       {/* Crosshair overlay */}
       <View style={s.crosshairContainer} pointerEvents="none">
-        <View style={s.crosshairCircle} />
-        <View style={[s.crosshairTick, { top: -20, left: 0, width: 2, height: 12 }]} />
-        <View style={[s.crosshairTick, { bottom: -20, left: 0, width: 2, height: 12 }]} />
-        <View style={[s.crosshairTick, { left: -20, top: 0, width: 12, height: 2 }]} />
-        <View style={[s.crosshairTick, { right: -20, top: 0, width: 12, height: 2 }]} />
+        <Crosshair />
       </View>
 
       {/* Top HUD */}
@@ -226,11 +223,7 @@ export default function CameraScreen() {
         <SafeAreaView style={s.previewBg}>
           {preview && <RNImage source={{ uri: preview }} style={s.previewImg} />}
           <View style={s.previewCrosshair} pointerEvents="none">
-            <View style={s.crosshairCircle} />
-            <View style={[s.crosshairTick, { top: -20, left: 0, width: 2, height: 12 }]} />
-            <View style={[s.crosshairTick, { bottom: -20, left: 0, width: 2, height: 12 }]} />
-            <View style={[s.crosshairTick, { left: -20, top: 0, width: 12, height: 2 }]} />
-            <View style={[s.crosshairTick, { right: -20, top: 0, width: 12, height: 2 }]} />
+            <Crosshair />
           </View>
           <View style={s.previewActions}>
             <Pressable onPress={() => { setPreview(null); }} style={s.trashBtn} testID="preview-cancel">
@@ -259,7 +252,7 @@ export default function CameraScreen() {
   );
 }
 
-const CROSSHAIR = 20;
+const CROSSHAIR = CROSSHAIR_SIZE;
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000" },
   center: { flex: 1, backgroundColor: "#FFF", justifyContent: "center", alignItems: "center" },
@@ -271,11 +264,6 @@ const s = StyleSheet.create({
     top: SCREEN_H / 2 - CROSSHAIR / 2 - 40,
     width: CROSSHAIR, height: CROSSHAIR,
   },
-  crosshairCircle: {
-    width: CROSSHAIR, height: CROSSHAIR, borderRadius: CROSSHAIR / 2,
-    borderWidth: 2, borderColor: TRACKLIST_RED, backgroundColor: "transparent",
-  },
-  crosshairTick: { position: "absolute", backgroundColor: TRACKLIST_RED },
 
   topHud: { position: "absolute", top: 0, left: 0, right: 0, padding: 12 },
   hudRow: { flexDirection: "row", gap: 8, alignItems: "center" },
@@ -305,7 +293,7 @@ const s = StyleSheet.create({
 
   previewBg: { flex: 1, backgroundColor: "#000", justifyContent: "space-between" },
   previewImg: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%", resizeMode: "cover" },
-  previewCrosshair: { position: "absolute", left: SCREEN_W / 2 - 10, top: SCREEN_H / 2 - 10 - 40, width: 20, height: 20 },
+  previewCrosshair: { position: "absolute", left: SCREEN_W / 2 - CROSSHAIR / 2, top: SCREEN_H / 2 - CROSSHAIR / 2 - 40, width: CROSSHAIR, height: CROSSHAIR },
   previewActions: { flexDirection: "row", gap: 8, padding: 16, marginTop: "auto" },
   trashBtn: { flex: 1, backgroundColor: "#444", padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   sendBtn: { flex: 1, backgroundColor: TRACKLIST_RED, padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },

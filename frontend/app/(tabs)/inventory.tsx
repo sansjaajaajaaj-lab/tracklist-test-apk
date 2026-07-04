@@ -24,11 +24,13 @@ export default function InventoryScreen() {
     setPickerSlot(slot);
   };
 
-  const addToInv = async (id: string) => {
-    if (!code || !playerId || !pickerKind) return;
+  const addToInv = async (id: string, kindOverride?: PickerKind) => {
+    if (!code || !playerId) return;
+    const kind = kindOverride ?? pickerKind;
+    if (!kind) return;
     setBusy(true);
     try {
-      await api.addInventory(code, { player_id: playerId, kind: pickerKind, id, slot: pickerSlot ?? undefined });
+      await api.addInventory(code, { player_id: playerId, kind, id, slot: pickerSlot ?? undefined });
       await refresh();
       setPickerKind(null);
     } catch (e: any) { Alert.alert("Erreur", e.message); }
@@ -148,7 +150,7 @@ export default function InventoryScreen() {
             <Text style={s.slotEmoji}>{a.emoji}</Text>
             <Text style={s.ammoName}>{a.name}</Text>
             <Text style={s.ammoCount} testID={`ammo-${id}`}>{inv.ammo?.[id] || 0}</Text>
-            <Pressable style={s.addBtn} onPress={() => addToInv(id)} testID={`add-ammo-${id}`}>
+            <Pressable style={s.addBtn} onPress={() => addToInv(id, "ammo")} testID={`add-ammo-${id}`}>
               <Text style={s.addBtnTxt}>+{a.per_pack}</Text>
             </Pressable>
           </View>
