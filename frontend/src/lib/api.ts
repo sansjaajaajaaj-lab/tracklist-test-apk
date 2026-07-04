@@ -34,6 +34,8 @@ export const api = {
     req(`/rooms/${code}/switch-weapon`, { method: "POST", body: JSON.stringify(body) }),
   reload: (code: string, body: any) =>
     req(`/rooms/${code}/reload`, { method: "POST", body: JSON.stringify(body) }),
+  consumeShot: (code: string, body: any) =>
+    req(`/rooms/${code}/consume-shot`, { method: "POST", body: JSON.stringify(body) }),
   attack: (code: string, body: any) =>
     req(`/rooms/${code}/attack`, { method: "POST", body: JSON.stringify(body) }),
   validateAttack: (code: string, body: any) =>

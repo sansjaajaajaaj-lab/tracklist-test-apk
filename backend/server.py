@@ -411,6 +411,32 @@ async def reload_weapon(code: str, req: ReloadReq):
     })
     return {"ok": True, "reload_seconds": w["reload_s"]}
 
+@api_router.post("/rooms/{code}/consume-shot")
+async def consume_shot(code: str, req: ReloadReq):
+    """Called on every photo capture (even canceled). Decrements weapon_mag by 1 AND ammo pool by 1 for the weapon's ammo type."""
+    room = await db.rooms.find_one({"code": code}, {"_id": 0})
+    if not room: raise HTTPException(404, "Partie introuvable")
+    me = find_player(room, req.player_id)
+    if not me: raise HTTPException(404, "Joueur non trouvé")
+    inv = me["inventory"]
+    if not inv.get("weapon"):
+        raise HTTPException(400, "Aucune arme équipée")
+
+    now_ts = datetime.now(timezone.utc).timestamp()
+    if me.get("reload_until") and me["reload_until"] > now_ts:
+        raise HTTPException(400, "Rechargement en cours")
+
+    if inv["weapon_mag"] <= 0:
+        raise HTTPException(400, "Chargeur vide")
+
+    w = WEAPONS[inv["weapon"]]
+    ammo_type = w["ammo"]
+    inv["weapon_mag"] -= 1
+    inv["ammo"][ammo_type] = max(0, inv["ammo"].get(ammo_type, 0) - 1)
+
+    await update_player(code, req.player_id, {"inventory": inv})
+    return {"ok": True, "mag": inv["weapon_mag"], "pool": inv["ammo"][ammo_type]}
+
 @api_router.post("/rooms/{code}/attack")
 async def send_attack(code: str, req: AttackReq):
     room = await db.rooms.find_one({"code": code}, {"_id": 0})
@@ -436,24 +462,19 @@ async def send_attack(code: str, req: AttackReq):
     if photos_count == 0:
         raise HTTPException(400, "Aucune photo")
 
-    # Check magazine
-    if inv["weapon_mag"] < photos_count:
-        raise HTTPException(400, "Pas assez de balles dans le chargeur")
+    # NOTE: mag and ammo pool are decremented on each photo capture (see /consume-shot).
+    # This endpoint just packages the photos to the opponent for validation.
 
-    # Check inventory ammo pool (each mag shot also consumes from pool if special not used)
+    # Special ammo handling (still consumed here since it's per-attack)
     special = req.special_ammo
     if special:
         if inv["ammo"].get(special, 0) < 1:
             raise HTTPException(400, "Munition spéciale indisponible")
         inv["ammo"][special] -= 1
-        # Also consume 1 mag shot only (special replaces one bullet)
         if photos_count > 1:
             raise HTTPException(400, "Une munition spéciale = 1 seule photo")
 
-    # Decrement magazine
-    inv["weapon_mag"] -= photos_count
-
-    # Save updated inventory
+    # Save updated inventory (only relevant if special ammo consumed)
     await update_player(code, req.player_id, {"inventory": inv})
 
     # Create attack for target to validate

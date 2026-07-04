@@ -75,15 +75,20 @@ class TestHappyPath:
                           json={"player_id": a, "kind": "ammo", "id": "normal"})
         assert r.json()["inventory"]["ammo"]["normal"] == 5
 
-        # A attacks with 3 photos (base64 tiny 1x1 jpeg)
+        # A attacks with 3 photos (base64 tiny 1x1 jpeg) — mag NOT decremented on attack anymore
         tiny = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAr/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AL+AB//Z"
+        # First simulate frontend behavior: consume-shot 3 times
+        for _ in range(3):
+            rc = requests.post(f"{BASE_URL}/api/rooms/{code}/consume-shot",
+                              json={"player_id": a})
+            assert rc.status_code == 200, rc.text
         r = requests.post(f"{BASE_URL}/api/rooms/{code}/attack",
                           json={"player_id": a, "weapon": "assault_rifle",
                                 "distance_far": False,
                                 "photos": [tiny, tiny, tiny]})
         assert r.status_code == 200, r.text
         data = r.json()
-        assert data["mag_left"] == 7  # 10-3
+        assert data["mag_left"] == 7  # 10-3 from consume-shot; attack doesn't touch mag
         attack_id = data["attack_id"]
 
         # B sees pending_attacks=1

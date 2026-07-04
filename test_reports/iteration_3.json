@@ -1,0 +1,30 @@
+{
+  "summary": "Bug fix VERIFIED: bullets are now consumed on photo capture via new POST /api/rooms/{code}/consume-shot; POST /api/rooms/{code}/attack no longer decrements mag or ammo pool. Added 9 new tests covering consume-shot for all 4 ammo mappings (cartridges/normal/heavy/light), pool-zero clamp, empty mag 400, reloading 400, no-weapon 400, and end-to-end 3xconsume + attack + validate flow (mag stays at 7 after attack, damage=80). Updated 2 broken tests in test_tracklist_backend.py (TestAttack) and updated regression happy-path to explicitly call consume-shot 3 times before attack. All 40 backend tests pass. Special ammo (stun) still consumed on /attack and still restricts to 1 photo max — verified. Regression damage math (spas12=50, sniper long-range=200, viper 20+30+40=90) all pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tracklist_backend.py",
+    "/app/backend/tests/test_bug_fix_regression.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py:414-438 /consume-shot uses ReloadReq model (only player_id) — fine but a dedicated ConsumeShotReq would be cleaner for readability.",
+    "server.py:502 /attack still returns mag_left, but it now never changes in that call. Consider renaming or documenting to avoid confusion for future maintainers."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_tracklist_backend.py (renamed TestAttack.test_attack_decrements_mag_and_creates_pending -> test_attack_does_not_decrement_mag_and_creates_pending; replaced test_attack_empty_mag with test_attack_with_empty_mag_still_works + test_attack_no_photos_returns_400; added new TestConsumeShot class with 9 tests)",
+    "/app/backend/tests/test_bug_fix_regression.py (TestHappyPath.test_full_attack_flow now calls /consume-shot x3 before /attack)"
+  ],
+  "success_rate": {"backend": "100% (40/40)", "frontend": "N/A (backend-only test request)"},
+  "seed_data_creation": "Ephemeral rooms (TEST_*, ROOM_*, REG*, HAP*) created via API for isolated tests. Codes are unique per run so no cleanup needed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The /consume-shot endpoint decrements weapon_mag by 1 and ammo pool by 1 (max(0, pool-1)) for the equipped weapon's ammo type. It returns 400 for: no weapon (Aucune arme équipée), reloading (Rechargement en cours), empty mag (Chargeur vide). /attack no longer touches mag or the primary ammo pool (special_ammo like stun/anti_shield/thief is still consumed on /attack). All ammo-type mappings verified: tactical_shotgun/spas12/sheriff->cartridges, assault_rifle/double_agent_far/double_agent_close/viper->normal, sniper/carbine->heavy, smg/minigun->light.",
+  "rca_of_issue": "Original bug: bullets were only debited when the /attack request went through (i.e. when the user confirmed sending photos). If the user canceled the preview, no bullet was consumed. Fix: mag+ammo-pool decrement moved to a dedicated /consume-shot endpoint the frontend calls at the exact moment of photo capture (even before showing preview). /attack keeps only special ammo consumption (stun/anti_shield/thief) and the 1-photo cap for special ammo. Verified end-to-end that mag=10 -> 3xconsume-shot -> mag=7 -> attack with 3 photos -> mag remains 7 -> validate head/body/miss -> damage=80."
+}

@@ -226,14 +226,16 @@ class TestSwitchAndReload:
 # ---------------------------------------------------------------------------
 
 class TestAttack:
-    def test_attack_decrements_mag_and_creates_pending(self, api, base_url,
-                                                      two_player_room):
+    def test_attack_does_not_decrement_mag_and_creates_pending(self, api, base_url,
+                                                              two_player_room):
+        """After the bug fix, mag is consumed by /consume-shot, not /attack."""
         code, p1, p2 = two_player_room
         _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")
         r = _attack(api, base_url, code, p1, "assault_rifle",
                     photos=["ph1", "ph2"])
         assert r.status_code == 200, r.text
-        assert r.json()["mag_left"] == 8
+        # mag should stay at 10 because consume-shot was NOT called
+        assert r.json()["mag_left"] == 10
         assert "attack_id" in r.json()
         # Opponent state has pending attack + notification
         s2 = _state(api, base_url, code, p2)
@@ -241,17 +243,151 @@ class TestAttack:
         assert s2["pending_attacks"][0]["sender_id"] == p1
         assert any(n["type"] == "attack"
                    for n in s2["me"].get("notifications", []))
+        # Sender mag remains 10
+        s1 = _state(api, base_url, code, p1)["me"]
+        assert s1["inventory"]["weapon_mag"] == 10
 
-    def test_attack_empty_mag(self, api, base_url, two_player_room):
+    def test_attack_no_photos_returns_400(self, api, base_url, two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")
+        r = _attack(api, base_url, code, p1, "assault_rifle", [])
+        assert r.status_code == 400
+        assert "photo" in r.json()["detail"].lower()
+
+    def test_attack_with_empty_mag_still_works(self, api, base_url, two_player_room):
+        """Since attack no longer checks mag, calling attack with mag=0 still creates a pending attack.
+        The frontend is expected to gate the shutter via consume-shot. This documents current behavior."""
+        code, p1, p2 = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "sniper")  # mag=1
+        # Drain mag via consume-shot
+        r_cs = api.post(f"{base_url}/api/rooms/{code}/consume-shot",
+                       json={"player_id": p1})
+        assert r_cs.status_code == 200
+        # Now attack with 1 photo; server side no longer blocks
+        r = _attack(api, base_url, code, p1, "sniper", ["p1"])
+        assert r.status_code == 200, r.text
+
+
+# ---------------------------------------------------------------------------
+# NEW: /consume-shot endpoint (bullet consumed on every photo capture)
+# ---------------------------------------------------------------------------
+
+class TestConsumeShot:
+    def _consume(self, api, base_url, code, pid):
+        return api.post(f"{base_url}/api/rooms/{code}/consume-shot",
+                        json={"player_id": pid})
+
+    def test_no_weapon_returns_400(self, api, base_url, two_player_room):
+        code, p1, _ = two_player_room
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 400
+        assert "arme" in r.json()["detail"].lower()
+
+    def test_assault_rifle_decrements_mag_and_normal_pool(self, api, base_url,
+                                                        two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")  # mag=10
+        _add_inventory(api, base_url, code, p1, "ammo", "normal")  # pool +5
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["mag"] == 9
+        assert data["pool"] == 4
+        # Verify via state persisted
+        s = _state(api, base_url, code, p1)["me"]
+        assert s["inventory"]["weapon_mag"] == 9
+        assert s["inventory"]["ammo"]["normal"] == 4
+
+    def test_tactical_shotgun_decrements_cartridges_not_normal(self, api, base_url,
+                                                             two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "tactical_shotgun")
+        _add_inventory(api, base_url, code, p1, "ammo", "cartridges")  # +3
+        _add_inventory(api, base_url, code, p1, "ammo", "normal")  # +5
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 200
+        s = _state(api, base_url, code, p1)["me"]
+        assert s["inventory"]["ammo"]["cartridges"] == 2
+        assert s["inventory"]["ammo"]["normal"] == 5  # untouched
+
+    def test_sniper_decrements_heavy_pool(self, api, base_url, two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "sniper")
+        _add_inventory(api, base_url, code, p1, "ammo", "heavy")  # +2
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 200
+        s = _state(api, base_url, code, p1)["me"]
+        assert s["inventory"]["ammo"]["heavy"] == 1
+        assert s["inventory"]["weapon_mag"] == 0  # sniper mag=1
+
+    def test_smg_decrements_light_pool(self, api, base_url, two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "smg")
+        _add_inventory(api, base_url, code, p1, "ammo", "light")  # +8
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 200
+        s = _state(api, base_url, code, p1)["me"]
+        assert s["inventory"]["ammo"]["light"] == 7
+        assert s["inventory"]["weapon_mag"] == 12  # smg mag=13
+
+    def test_pool_zero_clamps_no_error(self, api, base_url, two_player_room):
+        """When ammo pool is 0, consume-shot still works and clamps pool at 0, decrements mag."""
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")
+        # No 'normal' ammo added — pool is 0
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["mag"] == 9
+        assert data["pool"] == 0
+
+    def test_empty_mag_returns_400(self, api, base_url, two_player_room):
         code, p1, _ = two_player_room
         _add_inventory(api, base_url, code, p1, "weapon", "sniper")  # mag=1
-        # First shot ok
-        r1 = _attack(api, base_url, code, p1, "sniper", ["p1"])
+        r1 = self._consume(api, base_url, code, p1)
         assert r1.status_code == 200
-        # Second shot: mag=0
-        r2 = _attack(api, base_url, code, p1, "sniper", ["p2"])
+        r2 = self._consume(api, base_url, code, p1)
         assert r2.status_code == 400
         assert "chargeur" in r2.json()["detail"].lower()
+
+    def test_reloading_returns_400(self, api, base_url, two_player_room):
+        code, p1, _ = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")
+        rr = api.post(f"{base_url}/api/rooms/{code}/reload",
+                     json={"player_id": p1})
+        assert rr.status_code == 200
+        r = self._consume(api, base_url, code, p1)
+        assert r.status_code == 400
+        assert "rechargement" in r.json()["detail"].lower()
+
+    def test_end_to_end_consume_then_attack(self, api, base_url, two_player_room):
+        """3 consume-shots then attack with 3 photos: mag=7 after consume-shots and stays 7 after attack."""
+        code, p1, p2 = two_player_room
+        _add_inventory(api, base_url, code, p1, "weapon", "assault_rifle")  # mag=10
+        _add_inventory(api, base_url, code, p1, "ammo", "normal")  # pool=5
+        for _ in range(3):
+            r = self._consume(api, base_url, code, p1)
+            assert r.status_code == 200
+        s = _state(api, base_url, code, p1)["me"]
+        assert s["inventory"]["weapon_mag"] == 7
+        assert s["inventory"]["ammo"]["normal"] == 2
+
+        # Now attack with 3 photos — mag must remain 7
+        a = _attack(api, base_url, code, p1, "assault_rifle",
+                    ["ph1", "ph2", "ph3"]).json()
+        assert a["mag_left"] == 7
+
+        v = _validate(api, base_url, code, p2, a["attack_id"],
+                      ["head", "body", "miss"]).json()
+        # 50 + 30 + 0 = 80
+        assert v["total_damage"] == 80
+        assert v["hits"] == 2
+        assert v["head_hits"] == 1
+
+        # Confirm persisted mag
+        s1_after = _state(api, base_url, code, p1)["me"]
+        assert s1_after["inventory"]["weapon_mag"] == 7
+        assert s1_after["inventory"]["ammo"]["normal"] == 2
 
 
 # ---------------------------------------------------------------------------

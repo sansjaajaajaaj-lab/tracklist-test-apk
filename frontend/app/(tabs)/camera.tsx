@@ -62,14 +62,20 @@ export default function CameraScreen() {
     if (!weapon) { Alert.alert("Aucune arme équipée", "Va dans l'onglet Inventaire pour choisir une arme."); return; }
     if (reloadCountdown > 0) return;
     if (mag <= 0) { Alert.alert("Chargeur vide", "Recharge ton arme depuis l'inventaire."); return; }
-    if (!camRef.current) return;
+    if (!camRef.current || !code || !playerId) return;
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
     setBusy(true);
     try {
       const photo = await camRef.current.takePictureAsync({ quality: 0.55, base64: true, skipProcessing: true });
       if (!photo?.base64) return;
-      // Overlay crosshair onto photo (simple: keep as-is; app-side rendering shows the crosshair)
+      // Immediately consume the shot (mag + ammo pool). Even canceled photos count.
+      try {
+        await api.consumeShot(code, { player_id: playerId });
+      } catch (e: any) {
+        Alert.alert("Erreur", e.message);
+        return;
+      }
       // Compress to save bandwidth
       const compressed = await ImageManipulator.manipulateAsync(photo.uri, [{ resize: { width: 720 } }], { compress: 0.6, base64: true, format: ImageManipulator.SaveFormat.JPEG });
       const b64 = `data:image/jpeg;base64,${compressed.base64}`;
@@ -78,6 +84,7 @@ export default function CameraScreen() {
       } else {
         setPreview(b64);
       }
+      await refresh();
     } catch (e) {
       console.log("take error", e);
     } finally {
@@ -194,6 +201,11 @@ export default function CameraScreen() {
         )}
 
         <Text style={s.ammoCount} testID="mag-count">{mag} / {weapon?.mag ?? "-"}</Text>
+        {weapon && (
+          <Text style={s.poolCount} testID="pool-count">
+            Réserve : {inv?.ammo?.[weapon.ammo] || 0} {gameData?.ammo?.[weapon.ammo]?.name?.toLowerCase()}
+          </Text>
+        )}
 
         <View style={s.shootRow}>
           <Pressable onPress={doReload} style={s.sideBtn} testID="reload-btn">
@@ -286,6 +298,7 @@ const s = StyleSheet.create({
   chipEmoji: { fontSize: 12 },
   chipTxt: { color: "#FFF", fontSize: 11, fontWeight: "700" },
   ammoCount: { color: "#FFF", textAlign: "center", fontSize: 20, fontWeight: "900", marginTop: 8 },
+  poolCount: { color: "#DDD", textAlign: "center", fontSize: 11, marginTop: 2, letterSpacing: 1 },
   shootRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginTop: 8 },
   sideBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,0.15)", justifyContent: "center", alignItems: "center" },
   shootBtn: { width: 80, height: 80, borderRadius: 40, borderWidth: 5, borderColor: "#FFF", justifyContent: "center", alignItems: "center" },
