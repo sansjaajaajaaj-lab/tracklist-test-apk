@@ -1,0 +1,172 @@
+{
+  "app_name": "Tracklist",
+  "personality": "5 Brutalist Mobile LIGHT",
+  "personality_one_liner": "A high-impact, tactical real-world shooting companion prioritizing raw numerical clarity and urgent state changes over soft aesthetics.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#111111",
+    "surfaceSecondary": "#F5F5F5",
+    "onSurfaceSecondary": "#111111",
+    "surfaceTertiary": "#EAEAEA",
+    "onSurfaceTertiary": "#111111",
+    "surfaceInverse": "#111111",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#D90429",
+    "brandPrimary": "#D90429",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#EF233C",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#FFD3D9",
+    "onBrandTertiary": "#D90429",
+    "success": "#A3E4D7",
+    "onSuccess": "#0B5345",
+    "warning": "#F1C40F",
+    "onWarning": "#111111",
+    "error": "#D90429",
+    "onError": "#FFFFFF",
+    "info": "#EAEAEA",
+    "onInfo": "#111111",
+    "border": "#EAEAEA",
+    "borderStrong": "#111111",
+    "divider": "#EAEAEA"
+  },
+  "typography": {
+    "displayFontFamily": "Space Grotesk",
+    "textFontFamily": "JetBrains Mono",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24,
+      "3xl": 32,
+      "4xl": 48
+    }
+  },
+  "spacing": {
+    "rule": "Generous spacing around numbers, tight mechanical clustering for tactical metadata. Use hard margins, no floaty gaps.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 4,
+    "md": 8,
+    "lg": 12,
+    "pill": 999
+  },
+  "shadow_tier": 0,
+  "navigation": "bottom_tabs",
+  "icon_set": "MaterialCommunityIcons",
+  "glassmorphism": {
+    "enabled": false,
+    "do's": ["Use solid colors or high-contrast tinting for tactical feel"],
+    "dont's": ["Do not use blur or glass effects, conflicting with Brutalist style"]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler",
+    "camera": "expo-camera"
+  },
+  "haptics": {
+    "events": {
+      "fire_weapon": "heavy",
+      "reload_start": "medium",
+      "reload_complete": "success",
+      "take_damage": "error",
+      "heal": "success",
+      "tab_press": "light"
+    }
+  },
+  "screens": [
+    {
+      "name": "Accueil",
+      "purpose": "Player lobby and vital stats.",
+      "states": {
+        "loading": "Tactical centered spinner.",
+        "empty": "N/A",
+        "error": "Failed to sync player data."
+      },
+      "layout": "Top: Editable Pseudo + Profile Pic. Prominent numeric display of HP (200) and Shield (150) (NO BARS). Prominent Elimination and Death counters. Center: Massive 'JOUER' (Play) button. Utility: Reset button (only resets HP/Shield). Brutalist alignment, strong borders."
+    },
+    {
+      "name": "Caméra",
+      "purpose": "Fullscreen HUD for taking validation shots of opponents.",
+      "states": {
+        "loading": "Camera initializing...",
+        "empty": "No camera access.",
+        "error": "Camera error."
+      },
+      "layout": "Fullscreen 'expo-camera'. Center: Custom crosshair (small circle with 4 outer lines). Bottom: Large Snapchat-style round capture button. Just above capture button: large ammo counter. When reloading: trigger a full-screen blocking overlay with a giant countdown timer."
+    },
+    {
+      "name": "Inventaire",
+      "purpose": "Loadout management (Weapon, Items, Ammo).",
+      "states": {
+        "loading": "Loading loadout...",
+        "empty": "No items equipped.",
+        "error": "Failed to load inventory."
+      },
+      "layout": "List-based UI. NO IMAGES for weapons/items, exclusively use Emojis + Text (e.g., 🔫 Fusil d'assaut). Display slots: 1 Weapon, 2 Items, Knife, Ammo. Sharp 1pt borders separating rows."
+    },
+    {
+      "name": "Attaques reçues",
+      "purpose": "Validation queue for incoming shots.",
+      "states": {
+        "loading": "Syncing shots...",
+        "empty": "Aucune attaque reçue.",
+        "error": "Sync error."
+      },
+      "layout": "List of incoming photos. Actions for each photo: Missed, Body, Head. Bold, high-contrast buttons for validation. Red accents for damage."
+    },
+    {
+      "name": "Localisateur",
+      "purpose": "Force opponent to send photo/message to reveal location.",
+      "states": {
+        "loading": "Locating...",
+        "empty": "En attente de l'adversaire...",
+        "error": "Location ping failed."
+      },
+      "layout": "Full-bleed tactical map background with an overlay prompt. Red Google-Maps-style pin and running human pictogram. Big 'Pinger l'adversaire' button."
+    },
+    {
+      "name": "Paramètres",
+      "purpose": "Game settings (Code, Sound, Vibration).",
+      "states": {
+        "loading": "Loading settings...",
+        "empty": "N/A",
+        "error": "Settings load error."
+      },
+      "layout": "Standard brutalist list. Inputs for 4-digit game code. Toggles for Sound and Vibration."
+    }
+  ],
+  "images": {
+    "localisateur_bg": {
+      "url": "https://images.unsplash.com/photo-1571390689710-c1c4d41a83bc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwyfHx0YWN0aWNhbCUyMG1hcHxlbnwwfHx8fDE3ODMxODgzMzh8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Gray tactical map texture for locator background"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow French language only ('Accueil', 'Caméra', 'Inventaire', etc.).",
+    "HP and Shield must be purely NUMERICAL displays (e.g., 200/200, 150/150). Do NOT use progress bars (user explicitly rejected Fortnite-style bars).",
+    "Implement the Valorant-style crosshair in the Camera view using basic React Native Views (a central dot and 4 absolute positioned lines around it).",
+    "In the 'Inventaire' screen, strictly use Emojis alongside text for weapons/items (e.g., 🔫 Fusil à pompe, 💉 Potion). Do NOT fetch or use images for inventory items.",
+    "The camera screen is the hero screen. The shoot button should resemble Snapchat's large hollow circle. The ammo count must sit immediately above this button.",
+    "Implement the Reload state as an absolute, full-screen overlay that blocks all other interactions, featuring a large numerical countdown in the dead center.",
+    "The Logo should be constructed using `@expo/vector-icons` (e.g., MaterialCommunityIcons `run` and `map-marker` with some dotted lines or dash styling).",
+    "Reset button explicitly resets ONLY HP and Shield. Inventory, weapons, and ammo must persist.",
+    "Colors: Strictly use a White/Light base with sharp RED ('#D90429') for primary actions/damage and a PALE GREEN ('#A3E4D7') for healing/shields."
+  ]
+}
